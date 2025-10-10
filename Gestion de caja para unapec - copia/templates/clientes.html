@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Gestión de Clientes</h2>
+
+    <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#modalCliente">
+        <i class="fas fa-plus"></i> Nuevo Cliente
+    </button>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Teléfono</th>
+                            <th>Matrícula</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cliente in clientes %}
+                        <tr>
+                            <td>{{ cliente.id }}</td>
+                            <td>{{ cliente.nombre }}</td>
+                            <td>{{ cliente.email or 'N/A' }}</td>
+                            <td>{{ cliente.telefono or 'N/A' }}</td>
+                            <td>{{ cliente.matricula or 'N/A' }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-warning btn-sm" onclick="editarCliente({{ cliente.id }}, '{{ cliente.nombre }}', '{{ cliente.email or '' }}', '{{ cliente.telefono or '' }}', '{{ cliente.direccion or '' }}', '{{ cliente.matricula or '' }}')">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="eliminarCliente({{ cliente.id }})">
+                                        <i class="fas fa-trash"></i> Eliminar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">No hay clientes registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar/editar -->
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nuevo Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCliente">
+                    <input type="hidden" id="clienteId">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nombreCliente" class="form-label">Nombre *</label>
+                            <input type="text" class="form-control" id="nombreCliente" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="matricula" class="form-label">Matrícula</label>
+                            <input type="text" class="form-control" id="matricula">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="telefono" class="form-label">Teléfono</label>
+                            <input type="text" class="form-control" id="telefono">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="direccion" class="form-label">Dirección</label>
+                        <textarea class="form-control" id="direccion" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="guardarCliente()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function guardarCliente() {
+    const data = {
+        nombre: document.getElementById('nombreCliente').value,
+        email: document.getElementById('email').value,
+        telefono: document.getElementById('telefono').value,
+        direccion: document.getElementById('direccion').value,
+        matricula: document.getElementById('matricula').value
+    };
+
+    const id = document.getElementById('clienteId').value;
+    const url = id ? `/api/clientes/${id}` : '/api/clientes';
+    const method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              location.reload();
+        } else {
+              alert('Error: ' + (data.error || 'Error desconocido'));
+          }
+      });
+}
+
+function editarCliente(id, nombre, email, telefono, direccion, matricula) {
+    document.getElementById('clienteId').value = id;
+    document.getElementById('nombreCliente').value = nombre;
+    document.getElementById('email').value = email;
+    document.getElementById('telefono').value = telefono;
+    document.getElementById('direccion').value = direccion;
+    document.getElementById('matricula').value = matricula;
+    document.querySelector('#modalCliente .modal-title').textContent = 'Editar Cliente';
+    new bootstrap.Modal(document.getElementById('modalCliente')).show();
+}
+
+function eliminarCliente(id) {
+    if (confirm('¿Está seguro de eliminar este cliente?')) {
+        fetch(`/api/clientes/${id}`, {method: 'DELETE'})
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Error desconocido'));
+                }
+            });
+    }
+}
+
+document.getElementById('modalCliente').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('formCliente').reset();
+    document.getElementById('clienteId').value = '';
+    document.querySelector('#modalCliente .modal-title').textContent = 'Nuevo Cliente';
+});
+</script>
+{% endblock %}

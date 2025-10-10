@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Gestión de Formas de Pago</h2>
+
+    <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#modalFormaPago">
+        <i class="fas fa-plus"></i> Nueva Forma de Pago
+    </button>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for forma in formas %}
+                        <tr>
+                            <td>{{ forma.id }}</td>
+                            <td>{{ forma.nombre }}</td>
+                            <td>{{ forma.descripcion or 'Sin descripción' }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-warning btn-sm" onclick="editarFormaPago({{ forma.id }}, '{{ forma.nombre }}', `{{ forma.descripcion or '' }}`)">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="eliminarFormaPago({{ forma.id }})">
+                                        <i class="fas fa-trash"></i> Eliminar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No hay formas de pago registradas</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar/editar -->
+<div class="modal fade" id="modalFormaPago" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva Forma de Pago</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formFormaPago">
+                    <input type="hidden" id="formaPagoId">
+                    <div class="mb-3">
+                        <label for="nombreFormaPago" class="form-label">Nombre *</label>
+                        <input type="text" class="form-control" id="nombreFormaPago" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descripcionFormaPago" class="form-label">Descripción</label>
+                        <textarea class="form-control" id="descripcionFormaPago" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="guardarFormaPago()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function guardarFormaPago() {
+    const data = {
+        nombre: document.getElementById('nombreFormaPago').value,
+        descripcion: document.getElementById('descripcionFormaPago').value
+    };
+
+    const id = document.getElementById('formaPagoId').value;
+    const url = id ? `/api/formas-pago/${id}` : '/api/formas-pago';
+    const method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              location.reload();
+          } else {
+              alert('Error: ' + (data.error || 'Error desconocido'));
+          }
+      });
+}
+
+function editarFormaPago(id, nombre, descripcion) {
+    document.getElementById('formaPagoId').value = id;
+    document.getElementById('nombreFormaPago').value = nombre;
+    document.getElementById('descripcionFormaPago').value = descripcion;
+    document.querySelector('#modalFormaPago .modal-title').textContent = 'Editar Forma de Pago';
+    new bootstrap.Modal(document.getElementById('modalFormaPago')).show();
+}
+
+function eliminarFormaPago(id) {
+    if (confirm('¿Está seguro de eliminar esta forma de pago?')) {
+        fetch(`/api/formas-pago/${id}`, {method: 'DELETE'})
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Error desconocido'));
+                }
+            });
+    }
+}
+
+document.getElementById('modalFormaPago').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('formFormaPago').reset();
+    document.getElementById('formaPagoId').value = '';
+    document.querySelector('#modalFormaPago .modal-title').textContent = 'Nueva Forma de Pago';
+});
+</script>
+{% endblock %}

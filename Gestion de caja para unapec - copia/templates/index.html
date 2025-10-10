@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="text-center mb-4">Sistema de Caja - Unapec</h1>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card text-white bg-primary">
+                    <div class="card-body text-center">
+                        <i class="fas fa-file-invoice fa-3x mb-3"></i>
+                        <h5 class="card-title">Tipos de Documento</h5>
+                        <p class="card-text">Gestión de recibos, notas de crédito y débito</p>
+                        <a href="{{ url_for('tipos_documento') }}" class="btn btn-light">Gestionar</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card text-white bg-success">
+                    <div class="card-body text-center">
+                        <i class="fas fa-book fa-3x mb-3"></i>
+                        <h5 class="card-title">Servicios</h5>
+                        <p class="card-text">Gestión de servicios facturables</p>
+                        <a href="{{ url_for('servicios') }}" class="btn btn-light">Gestionar</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card text-white bg-info">
+                    <div class="card-body text-center">
+                        <i class="fas fa-credit-card fa-3x mb-3"></i>
+                        <h5 class="card-title">Formas de Pago</h5>
+                        <p class="card-text">Gestión de métodos de pago</p>
+                        <a href="{{ url_for('formas_pago') }}" class="btn btn-light">Gestionar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
