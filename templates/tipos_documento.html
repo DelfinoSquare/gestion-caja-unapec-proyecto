@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Gestión de Tipos de Documento</h2>
+
+    <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#modalTipoDocumento">
+        <i class="fas fa-plus"></i> Nuevo Tipo de Documento
+    </button>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Fecha Creación</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tipo in tipos %}
+                        <tr>
+                            <td>{{ tipo.id }}</td>
+                            <td>{{ tipo.nombre }}</td>
+                            <td>{{ tipo.descripcion or 'Sin descripción' }}</td>
+                            <td>{{ tipo.fecha_creacion.strftime('%d/%m/%Y %H:%M') if tipo.fecha_creacion else 'N/A' }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-warning btn-sm" onclick="editarTipoDocumento({{ tipo.id }}, '{{ tipo.nombre }}', `{{ tipo.descripcion or '' }}`)">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                    <button class="btn btn-danger btn-sm" onclick="eliminarTipoDocumento({{ tipo.id }})">
+                                        <i class="fas fa-trash"></i> Eliminar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No hay tipos de documento registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar/editar -->
+<div class="modal fade" id="modalTipoDocumento" tabindex="-1" aria-labelledby="modalTitulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitulo">Nuevo Tipo de Documento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formTipoDocumento">
+                    <input type="hidden" id="tipoDocumentoId">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre *</label>
+                        <input type="text" class="form-control" id="nombre" required maxlength="100">
+                        <div class="form-text">Ej: Recibo de Ingreso, Nota Crédito, Nota Débito</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descripcion" class="form-label">Descripción</label>
+                        <textarea class="form-control" id="descripcion" rows="3" maxlength="500"></textarea>
+                        <div class="form-text">Descripción opcional del tipo de documento</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="guardarTipoDocumento()">
+                    <i class="fas fa-save"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function guardarTipoDocumento() {
+    const nombre = document.getElementById('nombre').value.trim();
+    const descripcion = document.getElementById('descripcion').value.trim();
+    
+    // Validaciones
+    if (!nombre) {
+        alert('El nombre es obligatorio');
+        return;
+    }
+
+    const data = {
+        nombre: nombre,
+        descripcion: descripcion
+    };
+
+    const id = document.getElementById('tipoDocumentoId').value;
+    const url = id ? `/api/tipos-documento/${id}` : '/api/tipos-documento';
+    const method = id ? 'PUT' : 'POST';
+
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        if (response.ok) {
+            return response.json();
+        } else {
+            throw new Error('Error en la respuesta del servidor');
+        }
+    })
+    .then(data => {
+        if (data.success) {
+            // Cerrar modal y recargar página
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalTipoDocumento'));
+            modal.hide();
+            location.reload();
+        } else {
+            alert('Error al guardar el tipo de documento: ' + (data.error || 'Error desconocido'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al guardar el tipo de documento: ' + error.message);
+    });
+}
+
+function editarTipoDocumento(id, nombre, descripcion) {
+    // Llenar el formulario con los datos existentes
+    document.getElementById('tipoDocumentoId').value = id;
+    document.getElementById('nombre').value = nombre;
+    document.getElementById('descripcion').value = descripcion;
+    
+    // Cambiar el título del modal
+    document.getElementById('modalTitulo').textContent = 'Editar Tipo de Documento';
+    
+    // Mostrar el modal
+    const modal = new bootstrap.Modal(document.getElementById('modalTipoDocumento'));
+    modal.show();
+}
+
+function eliminarTipoDocumento(id) {
+    if (confirm('¿Está seguro de que desea eliminar este tipo de documento?\nEsta acción no se puede deshacer.')) {
+        fetch(`/api/tipos-documento/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            } else {
+                throw new Error('Error en la respuesta del servidor');
+            }
+        })
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error al eliminar el tipo de documento: ' + (data.error || 'Error desconocido'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al eliminar el tipo de documento: ' + error.message);
+        });
+    }
+}
+
+// Limpiar modal cuando se cierra
+document.getElementById('modalTipoDocumento').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('formTipoDocumento').reset();
+    document.getElementById('tipoDocumentoId').value = '';
+    document.getElementById('modalTitulo').textContent = 'Nuevo Tipo de Documento';
+});
+
+// Validación en tiempo real
+document.getElementById('nombre').addEventListener('input', function() {
+    if (this.value.trim().length > 100) {
+        this.value = this.value.trim().substring(0, 100);
+    }
+});
+
+document.getElementById('descripcion').addEventListener('input', function() {
+    if (this.value.trim().length > 500) {
+        this.value = this.value.trim().substring(0, 500);
+    }
+});
+</script>
+
+<style>
+.table th {
+    background-color: #343a40;
+    color: white;
+    font-weight: 600;
+}
+
+.btn-group .btn {
+    margin-right: 5px;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.form-text {
+    font-size: 0.875em;
+    color: #6c757d;
+}
+</style>
+{% endblock %}
